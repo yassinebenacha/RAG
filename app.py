@@ -20,6 +20,8 @@ from langchain.prompts import PromptTemplate
 import os
 import socket
 
+from rag_core import RAG_PROMPT_TEMPLATE, format_sources, make_retriever
+
 app = Flask(__name__)
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
@@ -45,15 +47,8 @@ text_splitter = RecursiveCharacterTextSplitter(
 )
 
 # ── Prompt ─────────────────────────────────────────────────────────────────────
-# Strictly grounds the model in retrieved context — prevents hallucinations.
-# Uses Mistral's instruction format: <s>[INST]...[/INST]</s>
-RAG_PROMPT = PromptTemplate.from_template(
-    "<s>[INST] You are a helpful assistant. "
-    "Answer the question using ONLY the information provided in the context below. "
-    "If the answer is not present in the context, reply with exactly: "
-    "'The document does not contain information about this topic.' [/INST]</s>\n\n"
-    "[INST]\nQuestion: {input}\n\nContext:\n{context}\n\nAnswer:\n[/INST]"
-)
+# Strictly grounds the model in retrieved context (see rag_core.py).
+RAG_PROMPT = PromptTemplate.from_template(RAG_PROMPT_TEMPLATE)
 
 
 # ── Routes ─────────────────────────────────────────────────────────────────────
@@ -143,10 +138,7 @@ def ask():
         }), 400
 
     # ── Retrieve top-k relevant chunks ──────────────────────────────────────────
-    retriever = vector_store.as_retriever(
-        search_type="similarity_score_threshold",
-        search_kwargs={"k": 5, "score_threshold": 0.1},
-    )
+    retriever = make_retriever(vector_store)
 
     # ── Quick Ollama health-check via TCP (2 s timeout) ──────────────────────────
     # A TCP connect to port 11434 is enough to confirm Ollama is up.
@@ -172,20 +164,7 @@ def ask():
         }), 503
 
     # ── Format sources — deduplicated by (source, page) ────────────────────────
-    seen    = set()
-    sources = []
-    for doc in result.get("context", []):
-        raw_page    = doc.metadata.get("page")
-        source_name = os.path.basename(doc.metadata.get("source", "unknown"))
-        page_num    = (raw_page + 1) if isinstance(raw_page, int) else None
-        key         = (source_name, page_num)
-        if key not in seen:
-            seen.add(key)
-            sources.append({
-                "source":  source_name,
-                "page":    page_num,
-                "excerpt": doc.page_content[:250].strip(),
-            })
+    sources = format_sources(result.get("context", []))
 
     return jsonify({
         "answer":  result["answer"],

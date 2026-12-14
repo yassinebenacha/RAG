@@ -1,6 +1,7 @@
 # RAG — Document Q&A
 
 [![CI](https://github.com/yassinebenacha/RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/yassinebenacha/RAG/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 A local Retrieval-Augmented Generation (RAG) system that indexes PDF documents and answers questions strictly from their content, with the file name, page and an excerpt for every source it used. Runs entirely on your machine — no cloud API required.
 
@@ -259,6 +260,7 @@ RAG/
 │   └── screenshots/    ← Demo screenshots
 ├── .github/workflows/  ← CI
 ├── README.md           ← This file
+├── LICENSE             ← Apache License 2.0
 ├── .gitignore
 ├── pdf/                ← Uploaded PDFs (git-ignored, created at startup)
 └── db/                 ← ChromaDB vector store (git-ignored, created at startup)
@@ -282,4 +284,4 @@ RAG/
 
 ## License
 
-No license has been chosen yet, so by default all rights are reserved.
+Licensed under the [Apache License 2.0](LICENSE).
